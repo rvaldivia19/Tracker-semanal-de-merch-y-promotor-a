@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Weekly Tracker Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Nunito', sans-serif;
+    background: #f0f0f0;
+    min-height: 100vh;
+    padding: 28px 24px 48px;
+  }
+  h1 {
+    text-align: center;
+    font-size: 26px;
+    font-weight: 900;
+    color: #2d3748;
+    margin-bottom: 32px;
+    letter-spacing: -0.5px;
+  }
+  .campaign-block {
+    margin-bottom: 32px;
+  }
+  .campaign-header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+  }
+  .campaign-title {
+    font-size: 18px;
+    font-weight: 900;
+    letter-spacing: -0.3px;
+  }
+  .tab-group {
+    display: flex;
+    gap: 6px;
+  }
+  .tab-btn {
+    padding: 6px 16px;
+    border-radius: 20px;
+    border: 2px solid;
+    font-family: 'Nunito', sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.18s ease;
+    background: transparent;
+  }
+  .cards-row {
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+  .card {
+    border-radius: 18px;
+    padding: 18px 16px 14px;
+    min-width: 180px;
+    flex: 1 1 180px;
+    max-width: 260px;
+    position: relative;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.07);
+  }
+  .card-title {
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    margin-bottom: 2px;
+    opacity: 0.78;
+    color: white;
+  }
+  .card-subtitle {
+    font-size: 11px;
+    font-weight: 700;
+    color: white;
+    opacity: 0.65;
+    margin-bottom: 12px;
+  }
+  .donut-wrap {
+    position: relative;
+    width: 100px;
+    height: 100px;
+    margin: 0 auto 10px;
+    flex-shrink: 0;
+  }
+  .donut-wrap canvas {
+    display: block;
+  }
+  .donut-pct {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 17px;
+    font-weight: 900;
+    color: white;
+    pointer-events: none;
+    white-space: nowrap;
+  }
+  .legend-row {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    margin-bottom: 10px;
+    flex-wrap: wrap;
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 10px;
+    font-weight: 700;
+    color: white;
+    opacity: 0.85;
+  }
+  .legend-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .chip-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-top: 6px;
+    justify-content: center;
+  }
+  .chip {
+    background: rgba(255,255,255,0.22);
+    color: white;
+    font-size: 9.5px;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 30px;
+    letter-spacing: 0.2px;
+  }
+  /* Dates card */
+  .card-dates {
+    border-radius: 18px;
+    padding: 18px 16px 14px;
+    width: 145px;
+    min-width: 145px;
+    max-width: 145px;
+    flex: 0 0 145px;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.07);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .card-dates .dates-title {
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: white;
+    opacity: 0.75;
+  }
+  .date-block {
+    border-radius: 10px;
+    padding: 9px 11px;
+  }
+  .date-label {
+    font-size: 9px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 3px;
+    opacity: 0.7;
+  }
+  .date-value {
+    font-size: 13px;
+    font-weight: 900;
+  }
+</style>
+</head>
+<body>
+
+<h1>Tracker semanal merch y promotoría</h1>
+
+<div id="dashboard"></div>
+
+<script>
+const DATA = {
+  "LS Eclipse": {
+    "categories": {
+      "Primary POP": { "total_pos": 2874, "pos_visit": 2869, "pos_done": 1670, "materials": ["PLACA DE CIGARRERA"] },
+      "Secondary POP": { "total_pos": 16605, "pos_visit": 16605, "pos_done": 16592, "materials": ["ACOPLES","CORREAS MARCA PRECIO","GLORIFICADORES","JALAVISTA","STICKER DE FRÍO","TABLE TENT","VIBRIN"] },
+      "B2B Material": { "total_pos": 1943, "pos_visit": 1943, "pos_done": 1943, "materials": ["ABANICO","FLYER B2B","HOJA CATÁLOGO"] }
+    },
+    "kick_off": "16 Nov 2025",
+    "projected_end": "23 Mar 2026"
+  },
+  "LS Core": {
+    "categories": {
+      "Secondary POP": { "total_pos": 226, "pos_visit": 225, "pos_done": 220, "materials": ["CAVA","STICKER COUNTER","VIBRIN"] }
+    },
+    "kick_off": "08 Jan 2026",
+    "projected_end": "27 Mar 2026"
+  },
+  "Velo Ocassions": {
+    "categories": {
+      "Primary POP": { "total_pos": 559, "pos_visit": 559, "pos_done": 557, "materials": ["PLACA DE CIGARRERA"] },
+      "Secondary POP": { "total_pos": 1610, "pos_visit": 1610, "pos_done": 1595, "materials": ["DISPENSER VELO/VUSE","FLAP","FLYER","MANTELETA","PLACA DISPENSER","TRIPTICO"] }
+    },
+    "kick_off": "25 Nov 2025",
+    "projected_end": "30 Jan 2026"
+  },
+  "Velo Bodegas": {
+    "categories": {
+      "Primary POP": { "total_pos": 44, "pos_visit": 44, "pos_done": 43, "materials": ["PLACA DE CIGARRERA"] },
+      "Secondary POP": { "total_pos": 410, "pos_visit": 410, "pos_done": 369, "materials": ["JALAVISTAS","MÁSCARA","TABLE TENT"] }
+    },
+    "kick_off": "03 Feb 2026",
+    "projected_end": "10 Feb 2026"
+  },
+  "Vuse 3K": {
+    "categories": {
+      "Primary POP": { "total_pos": 561, "pos_visit": 561, "pos_done": 559, "materials": ["PLACA DE CIGARRERA"] },
+      "Secondary POP": { "total_pos": 1873, "pos_visit": 1679, "pos_done": 1626, "materials": ["DIPTICO","DISPENSER VUSE/VUSE","PLACA DE DISPENSER","PLACA FACING","TABLE TENT"] }
+    },
+    "kick_off": "12 Jan 2026",
+    "projected_end": "30 Mar 2026"
+  },
+  "Vuse 3K - Nuevo legal": {
+    "categories": {
+      "Primary POP": { "total_pos": 956, "pos_visit": 64, "pos_done": 56, "materials": ["PLACA DE CIGARRERA"] }
+    },
+    "kick_off": "24 Mar 2026",
+    "projected_end": "14 Apr 2026"
+  },
+  "Vuse": {
+    "categories": {
+      "Secondary POP": { "total_pos": 1756, "pos_visit": 1718, "pos_done": 1690, "materials": ["CENEFAS COUNTER","ESQUINERO","HEADER","MENUBOARD"] }
+    },
+    "kick_off": "22 Jan 2026",
+    "projected_end": "30 Mar 2026"
+  },
+  "VELO 8MG": {
+    "categories": {
+      "Secondary POP": { "total_pos": 302, "pos_visit": 38, "pos_done": 38, "materials": ["DIPTICO","MENUBOARD"] }
+    },
+    "kick_off": "23 Mar 2026",
+    "projected_end": "09 Apr 2026"
+  }
+};
+
+function getCampaignColors(name) {
+  const n = name.toLowerCase();
+  if (n.includes('eclipse') || n.includes('vibrin')) return { accent: '#e85d45', cardBg: '#fde8e4', datesBg: '#fcd6d0' };
+  if (n.includes('velo')) return { accent: '#3ab4e0', cardBg: '#daf0fb', datesBg: '#b8e3f5' };
+  if (n.includes('vuse')) return { accent: '#7c4fcc', cardBg: '#ede4fc', datesBg: '#d9c8f7' };
+  return { accent: '#5b7fa6', cardBg: '#e4eaf3', datesBg: '#ccd5e3' };
+}
+
+function makeGradient(ctx, accent) {
+  const grad = ctx.createLinearGradient(0, 0, 0, ctx.canvas.height);
+  grad.addColorStop(0, accent);
+  grad.addColorStop(1, shadeColor(accent, -18));
+  return grad;
+}
+
+function shadeColor(color, percent) {
+  const num = parseInt(color.replace('#',''), 16);
+  const r = Math.min(255, Math.max(0, (num >> 16) + percent));
+  const g = Math.min(255, Math.max(0, ((num >> 8) & 0xFF) + percent));
+  const b = Math.min(255, Math.max(0, (num & 0xFF) + percent));
+  return '#' + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1);
+}
+
+const chartInstances = {};
+
+function buildCard(catName, catData, view, accent, blockId) {
+  const isVisit = view === 'visit';
+  // Programación de visitas: POS_Visit / Total_POS
+  // Efectividad de visitas:  POS_Done  / POS_Visit
+  const refTotal  = isVisit ? catData.total_pos : catData.pos_visit;
+  const completed = isVisit ? catData.pos_visit : catData.pos_done;
+  const pending = Math.max(0, refTotal - completed);
+  const pct = refTotal > 0 ? Math.round(completed / refTotal * 100) : 0;
+
+  const chartId = `chart-${blockId}-${catName.replace(/\s+/g,'_')}-${view}`;
+
+  const materialsHtml = catData.materials.map(m =>
+    `<span class="chip">${m}</span>`
+  ).join('');
+
+  const posLabel = isVisit ? `${catData.total_pos.toLocaleString()} Total POS` : `${catData.pos_visit.toLocaleString()} POS Visit`;
+
+  return `
+    <div class="card" style="background: ${accent};" data-chart-id="${chartId}" data-completed="${completed}" data-pending="${pending}" data-pct="${pct}">
+      <div class="card-title">${catName}</div>
+      <div class="card-subtitle">${posLabel}</div>
+      <div class="donut-wrap">
+        <canvas id="${chartId}" width="100" height="100"></canvas>
+        <div class="donut-pct">${pct}%</div>
+      </div>
+      <div class="legend-row">
+        <div class="legend-item"><div class="legend-dot" style="background:rgba(255,255,255,0.25)"></div>Pending</div>
+        <div class="legend-item"><div class="legend-dot" style="background:rgba(255,255,255,0.92)"></div>Completed</div>
+      </div>
+      <div class="chip-list">${materialsHtml}</div>
+    </div>
+  `;
+}
+
+function buildDatesCard(data, colors) {
+  return `
+    <div class="card-dates" style="background: ${colors.accent};">
+      <div class="dates-title">📅 Campaign<br>Dates</div>
+      <div class="date-block" style="background:${colors.datesBg};">
+        <div class="date-label" style="color:${colors.accent};">Kick Off</div>
+        <div class="date-value" style="color:${colors.accent};">${data.kick_off || '—'}</div>
+      </div>
+      <div class="date-block" style="background:${colors.datesBg};">
+        <div class="date-label" style="color:${colors.accent};">Projected End</div>
+        <div class="date-value" style="color:${colors.accent};">${data.projected_end || '—'}</div>
+      </div>
+    </div>
+  `;
+}
+
+function renderCharts(blockId) {
+  const block = document.getElementById(blockId);
+  if (!block) return;
+  const cards = block.querySelectorAll('.card[data-chart-id]');
+  cards.forEach(card => {
+    const chartId = card.getAttribute('data-chart-id');
+    const completed = parseFloat(card.getAttribute('data-completed'));
+    const pending = parseFloat(card.getAttribute('data-pending'));
+
+    // Destroy previous instance
+    if (chartInstances[chartId]) {
+      chartInstances[chartId].destroy();
+      delete chartInstances[chartId];
+    }
+
+    const canvas = document.getElementById(chartId);
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+
+    chartInstances[chartId] = new Chart(ctx, {
+      type: 'doughnut',
+      data: {
+        datasets: [{
+          data: [pending > 0 ? pending : 0, completed],
+          backgroundColor: ['rgba(255,255,255,0.25)', 'rgba(255,255,255,0.92)'],
+          borderWidth: 0,
+          hoverOffset: 0
+        }]
+      },
+      options: {
+        responsive: false,
+        cutout: '72%',
+        animation: { duration: 400 },
+        plugins: { legend: { display: false }, tooltip: { enabled: false } }
+      }
+    });
+  });
+}
+
+function switchTab(blockId, view, colors) {
+  const block = document.getElementById(blockId);
+  const tabs = block.querySelectorAll('.tab-btn');
+  tabs.forEach(t => {
+    if (t.getAttribute('data-view') === view) {
+      t.style.background = colors.accent;
+      t.style.color = 'white';
+      t.style.borderColor = colors.accent;
+    } else {
+      t.style.background = 'transparent';
+      t.style.color = colors.accent;
+      t.style.borderColor = colors.accent;
+    }
+  });
+
+  const content = block.querySelector('.cards-row');
+  const data = block.__data__;
+  const datesHtml = buildDatesCard(data, colors);
+  let cardsHtml = '';
+  const catOrder = ['Primary POP', 'Secondary POP', 'B2B Material', 'Special Implementations'];
+  catOrder.forEach(cat => {
+    if (data.categories[cat]) {
+      cardsHtml += buildCard(cat, data.categories[cat], view, colors.accent, blockId);
+    }
+  });
+  // any other categories not in standard order
+  Object.keys(data.categories).forEach(cat => {
+    if (!catOrder.includes(cat)) {
+      cardsHtml += buildCard(cat, data.categories[cat], view, colors.accent, blockId);
+    }
+  });
+  content.innerHTML = cardsHtml + datesHtml;
+  renderCharts(blockId);
+}
+
+function buildBlock(sheetName, data, idx) {
+  const colors = getCampaignColors(sheetName);
+  const blockId = `block-${idx}`;
+
+  const div = document.createElement('div');
+  div.className = 'campaign-block';
+  div.id = blockId;
+  div.__data__ = data;
+
+  const tabVisitLabel = 'Programación de visitas';
+  const tabEffLabel   = 'Efectividad de visitas';
+
+  div.innerHTML = `
+    <div class="campaign-header">
+      <div class="campaign-title" style="color:${colors.accent};">${sheetName}</div>
+      <div class="tab-group">
+        <button class="tab-btn" data-view="visit"
+          style="border-color:${colors.accent}; background:${colors.accent}; color:white;"
+          onclick="switchTab('${blockId}','visit',${JSON.stringify(colors).replace(/"/g,"'")})">
+          ${tabVisitLabel}
+        </button>
+        <button class="tab-btn" data-view="efect"
+          style="border-color:${colors.accent}; background:transparent; color:${colors.accent};"
+          onclick="switchTab('${blockId}','efect',${JSON.stringify(colors).replace(/"/g,"'")})">
+          ${tabEffLabel}
+        </button>
+      </div>
+    </div>
+    <div class="cards-row"></div>
+  `;
+
+  return { div, blockId, colors };
+}
+
+// Mount all blocks
+const dashboard = document.getElementById('dashboard');
+const SHEET_ORDER = ["LS Eclipse","LS Core","Velo Ocassions","Velo Bodegas","Vuse 3K","Vuse 3K - Nuevo legal","Vuse","VELO 8MG"];
+
+SHEET_ORDER.forEach((sheet, idx) => {
+  if (!DATA[sheet]) return;
+  const { div, blockId, colors } = buildBlock(sheet, DATA[sheet], idx);
+  dashboard.appendChild(div);
+  // render default view
+  switchTab(blockId, 'visit', colors);
+});
+</script>
+</body>
+</html>
